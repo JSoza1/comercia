@@ -1,4 +1,4 @@
-# ComercIA — Agente Vendedor (IA + RAG)
+# 🤖 ComercIA — Agente Vendedor (IA + RAG)
 
 **ComercIA** es una arquitectura lista para producción y 100% replicable de un **agente vendedor consultivo con IA**. En esta versión funciona únicamente con **WhatsApp (vía WAHA)**, pero su diseño desacoplado está preparado para ampliarse fácilmente a **Telegram, Instagram, Webchat, Messenger u otros canales** sin modificar el núcleo del agente.
 
@@ -41,7 +41,7 @@ Es **agnóstico al rubro y al canal**: no contiene precios ni datos de negocio h
 
 ```mermaid
 flowchart LR
-    WA[Cliente WhatsApp / Otros Canales] <--> WAHA[Adaptador de Canal - WAHA]
+    WA[Cliente WhatsApp / Otros Canales] <--> WAHA[WAHA - Gateway WhatsApp]
     WAHA -->|POST /webhooks/waha| API[FastAPI App - ComercIA]
     API -->|Debounce 4s / max 15s| DEB[MessageDebouncer]
     DEB --> ORCH[ConversationService]
@@ -49,6 +49,7 @@ flowchart LR
     ORCH <--> AGENT[AgentRunner - langchain-core]
     AGENT <--> NIM[NVIDIA NIM - LLM & Embeddings]
     AGENT <--> RAG[DualVectorStore - langchain-postgres]
+    RAG <--> DB
     AGENT <--> TOOLS[Tools: search, upsert_lead, handoff, log_insight]
     ORCH -->|httpx Async| WAHA
     TOOLS -->|Alerta nuevo lead| WAHA
