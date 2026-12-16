@@ -40,19 +40,40 @@ Es **agnóstico al rubro y al canal**: no contiene precios ni datos de negocio h
 ## Arquitectura
 
 ```mermaid
-flowchart LR
-    WA[Cliente WhatsApp / Otros Canales] <--> WAHA[WAHA - Gateway WhatsApp]
-    WAHA -->|POST /webhooks/waha| API[FastAPI App - ComercIA]
-    API -->|Debounce 4s / max 15s| DEB[MessageDebouncer]
-    DEB --> ORCH[ConversationService]
-    ORCH <--> DB[(PostgreSQL + pgvector)]
-    ORCH <--> AGENT[AgentRunner - langchain-core]
-    AGENT <--> NIM[NVIDIA NIM - LLM & Embeddings]
-    AGENT <--> RAG[DualVectorStore - langchain-postgres]
-    RAG <--> DB
-    AGENT <--> TOOLS[Tools: search, upsert_lead, handoff, log_insight]
-    ORCH -->|httpx Async| WAHA
-    TOOLS -->|Alerta nuevo lead| WAHA
+sequenceDiagram
+    autonumber
+    participant C as Cliente WhatsApp
+    participant W as WAHA Gateway
+    participant API as FastAPI + Debouncer
+    participant ORCH as ConversationService
+    participant DB as PostgreSQL + pgvector
+    participant AGENT as AgentRunner + Tools
+    participant NIM as NVIDIA NIM
+
+    C->>W: Envía mensaje(s)
+    W->>API: POST /webhooks/waha
+    API-->>W: 200 OK (encola en buffer 4s / máx 15s)
+    API->>ORCH: Despacha lote de mensajes
+    ORCH->>DB: Guarda mensajes y verifica bot_paused
+    ORCH->>W: sendSeen + startTyping
+    ORCH->>AGENT: Ejecuta turno con historial
+
+    loop Hasta max_tool_iterations
+        AGENT->>NIM: Envía prompt + historial
+        NIM-->>AGENT: Solicita tool o responde texto
+        opt Ejecución de Tools
+            AGENT->>DB: search_knowledge / upsert_lead / log_insight
+            opt Si handoff_to_human
+                AGENT->>DB: bot_paused = true
+                AGENT->>W: Alerta nuevo lead al equipo comercial
+            end
+        end
+    end
+
+    AGENT-->>ORCH: Respuesta final
+    ORCH->>DB: Guarda respuesta del asistente
+    ORCH->>W: sendText vía httpx Async
+    W-->>C: Entrega respuesta en WhatsApp
 ```
 
 ### Cómo escalar a otros canales (Telegram, Webchat, Instagram, etc.)
