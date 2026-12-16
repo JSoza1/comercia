@@ -1,0 +1,49 @@
+# ==============================================================================
+# Entorno de desarrollo local para ComercIA
+# Levanta PostgreSQL (con extensión pgvector) + WAHA en tu máquina local.
+#
+# NOTA: En producción (Dokploy) se recomienda desplegar estos servicios de forma
+# independiente para no reiniciar Postgres ni desconectar la sesión de WhatsApp
+# cada vez que redesplegás la API.
+#
+# Uso:
+#   docker compose -f docker-compose.dev.yml up -d
+# ==============================================================================
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: comercia-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: comercia
+      POSTGRES_PASSWORD: comercia_password
+      POSTGRES_DB: comercia
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U comercia -d comercia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: comercia-waha-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: NOWEB
+      WAHA_API_KEY: cambia-esta-api-key-waha
+      # Apunta a tu FastAPI corriendo en el host local (host.docker.internal)
+      WHATSAPP_HOOK_URL: http://host.docker.internal:8000/webhooks/waha
+      WHATSAPP_HOOK_EVENTS: message
+    volumes:
+      - waha_dev_sessions:/app/.sessions
+
+volumes:
+  postgres_dev_data:
+  waha_dev_sessions:

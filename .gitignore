@@ -1,0 +1,25 @@
+# Entornos virtuales y dependencias
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Secretos y datos privados del negocio (NUNCA subir a GitHub)
+.env
+.env.*
+!.env.example
+knowledge/
+
+# Editores / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker / logs temporales
+*.log
