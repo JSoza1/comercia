@@ -40,40 +40,18 @@ Es **agnóstico al rubro y al canal**: no contiene precios ni datos de negocio h
 ## Arquitectura
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    participant C as Cliente WhatsApp
-    participant W as WAHA Gateway
-    participant API as FastAPI + Debouncer
-    participant ORCH as ConversationService
-    participant DB as PostgreSQL + pgvector
-    participant AGENT as AgentRunner + Tools
-    participant NIM as NVIDIA NIM
+flowchart TD
+    WA["Cliente WhatsApp"] <--> WAHA["WAHA (Gateway WhatsApp)"]
+    WAHA <-->|"Webhook / httpx Async"| API["FastAPI + MessageDebouncer"]
 
-    C->>W: Envía mensaje(s)
-    W->>API: POST /webhooks/waha
-    API-->>W: 200 OK (encola en buffer 4s / máx 15s)
-    API->>ORCH: Despacha lote de mensajes
-    ORCH->>DB: Guarda mensajes y verifica bot_paused
-    ORCH->>W: sendSeen + startTyping
-    ORCH->>AGENT: Ejecuta turno con historial
-
-    loop Hasta max_tool_iterations
-        AGENT->>NIM: Envía prompt + historial
-        NIM-->>AGENT: Solicita tool o responde texto
-        opt Ejecución de Tools
-            AGENT->>DB: search_knowledge / upsert_lead / log_insight
-            opt Si handoff_to_human
-                AGENT->>DB: bot_paused = true
-                AGENT->>W: Alerta nuevo lead al equipo comercial
-            end
-        end
+    subgraph BACKEND["Backend ComercIA"]
+        API --> ORCH["ConversationService"]
+        ORCH <--> AGENT["AgentRunner + 4 Tools"]
     end
 
-    AGENT-->>ORCH: Respuesta final
-    ORCH->>DB: Guarda respuesta del asistente
-    ORCH->>W: sendText vía httpx Async
-    W-->>C: Entrega respuesta en WhatsApp
+    ORCH <-->|"Historial y Leads"| DB[("PostgreSQL + pgvector")]
+    AGENT <-->|"RAG e Insights"| DB
+    AGENT <-->|"Chat + Embeddings"| NIM["NVIDIA NIM"]
 ```
 
 ### Cómo escalar a otros canales (Telegram, Webchat, Instagram, etc.)
