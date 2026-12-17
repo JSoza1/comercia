@@ -84,11 +84,13 @@ class AgentRunner:
                     return reply
                 break
 
+            tool_names = [str(call.get("name", "")) for call in tool_calls]
             logger.info(
-                "Iteración %d/%d: ejecutando %d tool(s).",
+                "Iteración %d/%d: ejecutando %d tool(s): %s.",
                 iteration + 1,
                 self._max_tool_iterations,
                 len(tool_calls),
+                ", ".join(tool_names),
             )
             for call in tool_calls:
                 messages.append(await self._execute_tool_call(call, tools_by_name))
