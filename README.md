@@ -220,7 +220,7 @@ Para producción en **Dokploy**, la buena práctica es desplegar **3 servicios i
 5. **Conectar WAHA → `comercia-api`:** copiá el nombre interno de `comercia-api` en Dokploy, volvé al **Environment** de WAHA, descomentá `WHATSAPP_HOOK_URL=http://NOMBRE_INTERNO_COMERCIA_API:8000/webhooks/waha` (junto al header `X-Webhook-Secret`) y dale a **Redeploy** en WAHA.
 
 ### Paso 4: Cargar tu conocimiento real (sin subirlo a GitHub)
-Una vez levantada la API en Dokploy, cargá tus servicios y precios reales desde Swagger (`https://tu-dominio.com/docs`) o con el script CLI:
+Una vez levantada la API en Dokploy, cargá tus servicios y precios reales desde Swagger (`https://tu-dominio.com/docs` → `POST /admin/knowledge`, usando la plantilla JSON de [`knowledge.example/swagger_examples.json`](knowledge.example/swagger_examples.json)) o con el script CLI:
 
 ```bash
 export ADMIN_API_KEY=tu-admin-api-key   # En PowerShell: $env:ADMIN_API_KEY="tu-admin-api-key"

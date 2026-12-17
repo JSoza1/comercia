@@ -54,7 +54,7 @@ class Settings(BaseSettings):
         description="API key de NVIDIA NIM (https://build.nvidia.com/).",
     )
     nvidia_chat_model: str = "meta/llama-3.1-70b-instruct"
-    nvidia_embedding_model: str = "nvidia/nv-embedqa-e5-v5"
+    nvidia_embedding_model: str = "nvidia/nemotron-3.5-embed-1b"
     llm_temperature: float = Field(default=0.2, ge=0.0, le=1.0)
 
     # --- WAHA (WhatsApp HTTP API) ---

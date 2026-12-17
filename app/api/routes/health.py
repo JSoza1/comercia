@@ -8,6 +8,12 @@ from app.db.session import DatabaseManager
 router = APIRouter(tags=["Health"])
 
 
+@router.get("/", summary="Root info")
+async def root() -> dict[str, str]:
+    """Endpoint raíz informativo para evitar 404 en proxies o navegadores."""
+    return {"service": "ComercIA", "status": "running"}
+
+
 @router.get("/health", summary="Liveness check")
 async def health() -> dict[str, str]:
     """Confirma que el proceso FastAPI está levantado y respondiendo."""

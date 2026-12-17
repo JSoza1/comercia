@@ -1,0 +1,23 @@
+[
+  {
+    "doc_id": "landing_page",
+    "title": "Landing Page",
+    "category": "services",
+    "content": "Una landing page es una página única estructurada en secciones orientada a convertir visitantes en consultas directas por WhatsApp o formulario. Qué incluye: diseño adaptable a móviles y escritorio, optimización SEO básica, botón directo a WhatsApp y redes sociales, ubicación en Google Maps y configuración de dominio profesional con certificado SSL. Planes y precios de referencia (ficticios): Plan Base (hasta 5 secciones) USD 250 pago único sin mantenimiento; Plan Extendido (hasta 8 secciones) USD 320 pago único; más de 8 secciones A consultar. Condiciones: el dominio corre por cuenta del cliente (ayudamos en la compra y configuración). Plazo estimado: 5 a 7 días hábiles. Incluye hasta 3 rondas de revisiones iniciales.",
+    "extra_metadata": {}
+  },
+  {
+    "doc_id": "sitios_y_ecommerce",
+    "title": "Sitios Web Institucionales y E-commerce",
+    "category": "services",
+    "content": "Desarrollamos sitios web multipágina e-commerce a medida. Sitios web institucionales: pensados para empresas que necesitan múltiples secciones (Nosotros, Servicios, Portfolio, Blog, Contacto); precio A consultar. Tiendas E-commerce: catálogo autoadministrable, carrito de compras e integración con medios de pago y envío; precio A consultar según cantidad de productos e integraciones. Antes de derivar a presupuesto relevar: rubro del negocio, si ya cuenta con dominio, logo, fotos y textos, y plazo deseado.",
+    "extra_metadata": {}
+  },
+  {
+    "doc_id": "preguntas_frecuentes",
+    "title": "Preguntas Frecuentes",
+    "category": "faq",
+    "content": "Forma de pago: seña del 50% para iniciar el proyecto y 50% restante contra entrega. Mantenimiento mensual: los planes de landing page son de pago único, solo se renueva anualmente el dominio con el proveedor elegido. Material previo: no es obligatorio tener los textos y fotos listos para consultar, aunque contar con logo, fotos y textos acelera los tiempos de entrega.",
+    "extra_metadata": {}
+  }
+]
