@@ -183,6 +183,7 @@ Para producción en **Dokploy**, la buena práctica es desplegar **3 servicios i
    ```text
    pgvector/pgvector:pg18
    ```
+   *(Importante en Postgres 18+: en **Advanced → Volumes**, cambiá el Mount Path del volumen de `/var/lib/postgresql/data` a `/var/lib/postgresql`).*
 3. Configurá usuario, contraseña y base de datos siguiendo [`.env.postgres.example`](.env.postgres.example).
 4. Desplegá el servicio y copiá el **Internal Connection URL** para armar tu `DATABASE_URL`:
    ```text
@@ -211,7 +212,7 @@ Para producción en **Dokploy**, la buena práctica es desplegar **3 servicios i
    - `WAHA_WEBHOOK_SECRET=secreto-aleatorio-min-12-chars`
    - `DATABASE_URL=postgresql+psycopg://USUARIO:PASSWORD@INTERNAL_HOST:5432/comercia`
    - `NVIDIA_API_KEY=nvapi-...`
-   - `WAHA_BASE_URL=http://NOMBRE_INTERNO_WAHA:3000` *(red interna de Docker en Dokploy)*
+   - `WAHA_BASE_URL=http://NOMBRE_INTERNO_WAHA:3000` *(el nombre interno aparece en letras chicas debajo del título del servicio en Dokploy, ej. `comercia-waha-xxxxxx`)*
    - `WAHA_API_KEY=tu-api-key-segura-de-waha`
    - `OWNER_WHATSAPP_CHAT_ID=54911XXXXXXXX@c.us` *(opcional, para recibir alertas de handoff)*
 3. Asigná un dominio con HTTPS apuntando al puerto **`8000`**.
