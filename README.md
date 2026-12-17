@@ -13,7 +13,7 @@ Es **agnóstico al rubro y al canal**: no contiene precios ni datos de negocio h
 | **Lenguaje y Tipado** | Python 3.12+, `type-hints` estrictos, Pydantic v2, `pydantic-settings` |
 | **API y Servidor** | FastAPI (async), Uvicorn, Swagger UI / OpenAPI |
 | **IA, Agente y RAG** | LangChain (`langchain-core`), NVIDIA NIM (`langchain-nvidia-ai-endpoints` para LLM y Embeddings), `langchain-postgres` |
-| **Base de Datos** | PostgreSQL 16, extensión vectorial `pgvector`, SQLAlchemy 2.0 (async), `psycopg` (v3) |
+| **Base de Datos** | PostgreSQL 18, extensión vectorial `pgvector`, SQLAlchemy 2.0 (async), `psycopg` (v3) |
 | **Canal y HTTP** | WAHA (WhatsApp HTTP API), `httpx` (`AsyncClient`) |
 | **Calidad y Testing** | `mypy` (modo estricto), `ruff`, `pytest`, `pytest-asyncio` |
 | **Infraestructura** | Docker (multi-stage build), `uv`, Docker Compose, Dokploy |
@@ -81,7 +81,7 @@ comercia/
 │   ├── rag/                     # DualVectorStore (pgvector) y lector de Markdown
 │   ├── db/                      # Engine async SQLAlchemy, modelos Lead/Message y repositorios
 │   ├── schemas/                 # DTO interno independiente del canal (`IncomingMessage`)
-│   └── services/                # MessageDebouncer y ConversationService
+│   └── services/                # MessageDebouncer, ConversationService e InsightsService
 ├── knowledge.example/           # Documentos ficticios de ejemplo (plantilla replicable)
 ├── scripts/
 │   └── push_knowledge.py        # CLI para subir tu carpeta privada knowledge/ vía API
@@ -89,7 +89,9 @@ comercia/
 ├── Dockerfile                   # Multi-stage con uv sync --no-dev y usuario no-root
 ├── docker-compose.dev.yml       # Entorno local (Postgres pgvector + WAHA)
 ├── pyproject.toml               # Dependencias prod/dev + config de ruff, mypy y pytest
-└── .env.example                 # Plantilla documentada de variables de entorno
+├── .env.example                 # Variables de entorno de la API Python (`comercia-api`)
+├── .env.postgres.example        # Variables del servicio PostgreSQL en Dokploy
+└── .env.waha.example            # Variables del servicio WAHA en Dokploy
 ```
 
 ---
@@ -163,7 +165,7 @@ Podés cargar documentos de **dos formas**:
 
 ```bash
 ruff check .
-mypy app tests
+mypy app tests scripts
 pytest
 ```
 
@@ -179,54 +181,49 @@ Para producción en **Dokploy**, la buena práctica es desplegar **3 servicios i
 1. En Dokploy, entrá a tu proyecto → **Create Service → Database → PostgreSQL**.
 2. En **Docker Image**, reemplazá la imagen estándar por:
    ```text
-   pgvector/pgvector:pg16
+   pgvector/pgvector:pg18
    ```
-3. Definí nombre de servicio (ej. `comercia-db`), usuario, contraseña y nombre de base de datos (ej. `comercia`).
-4. Desplegá el servicio y copiá el **Internal Connection Host** (ej. `comercia-db`) para armar tu `DATABASE_URL`:
+3. Configurá usuario, contraseña y base de datos siguiendo [`.env.postgres.example`](.env.postgres.example).
+4. Desplegá el servicio y copiá el **Internal Connection URL** para armar tu `DATABASE_URL`:
    ```text
-   postgresql+psycopg://USUARIO:PASSWORD@comercia-db:5432/comercia
+   postgresql+psycopg://USUARIO:PASSWORD@INTERNAL_HOST:5432/comercia
    ```
-   *(Asegurate de mantener el prefijo `postgresql+psycopg://` requerido por SQLAlchemy async + psycopg3).*
+   *(Asegurate de cambiar `postgresql://` por `postgresql+psycopg://` requerido por SQLAlchemy async + psycopg3).*
 
 ### Paso 2: Crear el servicio de WAHA (WhatsApp HTTP API)
-1. En Dokploy → **Create Service → Application** (o **Compose**) usando la imagen Docker:
+1. En Dokploy → **Create Service → Application** → **Provider: Docker**, usando la imagen:
    ```text
    devlikeapro/waha:latest
    ```
-2. Configurá un **Volumen Persistente** montado en `/app/.sessions` para no perder la vinculación del QR de WhatsApp cuando reinicies el contenedor.
-3. Configurá las variables de entorno de WAHA:
-   ```env
-   WHATSAPP_DEFAULT_ENGINE=NOWEB
-   WAHA_API_KEY=tu-api-key-segura-de-waha
-   WHATSAPP_HOOK_URL=http://comercia-api:8000/webhooks/waha
-   WHATSAPP_HOOK_EVENTS=message
-   ```
-   *(Si configurás `WAHA_WEBHOOK_SECRET` en ComercIA, agregá el header `X-Webhook-Secret` en la configuración del webhook de WAHA).*
-4. Desplegá WAHA, abrí su dashboard (o API), iniciá la sesión `default` y escaneá el código QR desde WhatsApp.
+2. En **Advanced → Volumes → Add Volume → Volume Mount**, montá un volumen persistente en **`/app/.sessions`** (para no perder el QR de WhatsApp al reiniciar).
+3. En **Environment**, pegá las variables de [`.env.waha.example`](.env.waha.example) con tus valores reales *(dejando `WHATSAPP_HOOK_URL` comentada por ahora, hasta crear `comercia-api` en el Paso 3)*.
+4. *(Opcional recomendado)* En **Domains**, asignale un dominio con HTTPS apuntando al puerto **`3000`** para abrir `/dashboard` desde el navegador (si preferís no exponer WAHA a internet, podés acceder temporalmente por túnel SSH o borrarle el dominio después de escanear el QR).
+5. Desplegá WAHA, abrí `/dashboard` e iniciá sesión con `WAHA_DASHBOARD_USERNAME` y `WAHA_DASHBOARD_PASSWORD`.
+   *(La primera vez que entres, si el Worker figura desconectado, tocá el ícono de llave/lápiz en la tabla **Workers** y pegá tu `WAHA_API_KEY` para conectarlo).*
+6. Iniciá la sesión `default` y escaneá el código QR desde WhatsApp (*Dispositivos vinculados*).
 
 ### Paso 3: Desplegar `comercia-api` desde GitHub
-1. En Dokploy → **Create Service → Application** (ej. nombre interno `comercia-api`).
-2. Conectá este repositorio de GitHub y elegí **Build Type: Dockerfile** (usará el `Dockerfile` de la raíz con `uv sync --no-dev`).
-3. En **Environment Variables**, cargá las variables de `.env.example` con tus valores de producción:
+1. En Dokploy → **Create Service → Application** (conectada a este repo de GitHub) con **Build Type: Dockerfile** (`uv sync --no-dev`).
+2. En **Environment Variables**, cargá las variables de `.env.example` con tus valores de producción *(en `APP_ENV=production` la app valida al arrancar que ninguna clave esté vacía o con valores de ejemplo)*:
    - `APP_ENV=production`
    - `BUSINESS_NAME="Nombre de tu negocio"`
-   - `DATABASE_URL=postgresql+psycopg://USUARIO:PASSWORD@comercia-db:5432/comercia`
+   - `ADMIN_API_KEY=clave-aleatoria-segura-min-16-chars`
+   - `WAHA_WEBHOOK_SECRET=secreto-aleatorio-min-12-chars`
+   - `DATABASE_URL=postgresql+psycopg://USUARIO:PASSWORD@INTERNAL_HOST:5432/comercia`
    - `NVIDIA_API_KEY=nvapi-...`
-   - `WAHA_BASE_URL=http://waha:3000` *(usá el nombre interno del servicio WAHA en Dokploy)*
+   - `WAHA_BASE_URL=http://NOMBRE_INTERNO_WAHA:3000` *(red interna de Docker en Dokploy)*
    - `WAHA_API_KEY=tu-api-key-segura-de-waha`
-   - `ADMIN_API_KEY=clave-larga-aleatoria`
    - `OWNER_WHATSAPP_CHAT_ID=54911XXXXXXXX@c.us` *(opcional, para recibir alertas de handoff)*
-4. Asigná un dominio con HTTPS (Traefik automático en Dokploy) apuntando al puerto `8000`.
-5. Desplegá y verificá que `https://tu-dominio.com/ready` responda `{"status": "ready", "database": "connected"}`.
+3. Asigná un dominio con HTTPS apuntando al puerto **`8000`**.
+4. Desplegá y verificá que `https://tu-dominio.com/ready` responda `{"status": "ready", "database": "connected"}`.
+5. **Conectar WAHA → `comercia-api`:** copiá el nombre interno de `comercia-api` en Dokploy, volvé al **Environment** de WAHA, descomentá `WHATSAPP_HOOK_URL=http://NOMBRE_INTERNO_COMERCIA_API:8000/webhooks/waha` (junto al header `X-Webhook-Secret`) y dale a **Redeploy** en WAHA.
 
 ### Paso 4: Cargar tu conocimiento real (sin subirlo a GitHub)
-Una vez levantada la API en Dokploy, cargá tus servicios y precios reales desde tu PC usando el CLI o Swagger (`https://tu-dominio.com/docs`):
+Una vez levantada la API en Dokploy, cargá tus servicios y precios reales desde Swagger (`https://tu-dominio.com/docs`) o con el script CLI:
 
 ```bash
-python scripts/push_knowledge.py \
-  --dir knowledge \
-  --url https://tu-dominio.com \
-  --api-key TU_ADMIN_API_KEY
+export ADMIN_API_KEY=tu-admin-api-key   # En PowerShell: $env:ADMIN_API_KEY="tu-admin-api-key"
+python scripts/push_knowledge.py --dir knowledge --url https://tu-dominio.com
 ```
 
 ---
@@ -237,7 +234,7 @@ python scripts/push_knowledge.py \
 | :--- | :--- | :--- | :--- |
 | `GET` | `/health` | Pública | Liveness check del proceso FastAPI. |
 | `GET` | `/ready` | Pública | Readiness check (verifica conectividad con PostgreSQL). |
-| `POST` | `/webhooks/waha` | `X-Webhook-Secret` *(opcional)* | Receptor de eventos de WAHA (responde rápido y encola en debouncer). |
+| `POST` | `/webhooks/waha` | `X-Webhook-Secret` *(obligatorio en prod)* | Receptor de eventos de WAHA (responde rápido y encola en debouncer). |
 | `GET` / `POST` / `DELETE` | `/admin/knowledge` | `X-API-Key` | CRUD de documentos de negocio en `business_knowledge`. |
 | `GET` / `DELETE` | `/admin/insights` | `X-API-Key` | Listar y depurar insights comerciales en `sales_insights`. |
 | `POST` | `/admin/insights/ask` | `X-API-Key` | Consulta en lenguaje natural al analista IA sobre objeciones y dudas. |

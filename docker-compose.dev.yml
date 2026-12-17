@@ -12,7 +12,7 @@
 
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg18
     container_name: comercia-postgres-dev
     restart: unless-stopped
     environment:
